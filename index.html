@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GED Management – AI Caller Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;color:#1a2940;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:#0D2137;display:flex;flex-direction:column;z-index:100}
+.logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.logo-name{font-size:15px;font-weight:600;color:#fff;letter-spacing:0.5px}
+.logo-sub{font-size:10px;color:#4a9bc5;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.nav{padding:16px 0;flex:1}
+.nav-section{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:1.2px;text-transform:uppercase;padding:8px 20px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:rgba(255,255,255,0.6);font-size:13px;transition:all 0.15s;border-left:3px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:#fff}
+.nav-item.active{background:rgba(0,180,216,0.12);color:#00B4D8;border-left-color:#00B4D8}
+.nav-icon{width:16px;height:16px;opacity:0.8;flex-shrink:0}
+.nav-bottom{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#00C896;display:inline-block;margin-right:6px}
+.status-label{font-size:11px;color:rgba(255,255,255,0.5)}
+.main{margin-left:220px;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid #e2eaf2;padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.topbar-title{font-size:16px;font-weight:600;color:#0D2137}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.badge-live{background:#e6f9f3;color:#00875a;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid #b7ecda}
+.client-pill{background:#f0f4f8;border:1px solid #d0dcea;border-radius:20px;padding:4px 12px;font-size:12px;color:#4a6280}
+.content{padding:24px 28px}
+.page{display:none}
+.page.active{display:block}
+.section-header{margin-bottom:20px}
+.section-header h2{font-size:18px;font-weight:600;color:#0D2137}
+.section-header p{font-size:13px;color:#6b85a0;margin-top:3px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.kpi-card{background:#fff;border:1px solid #e2eaf2;border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card.blue::before{background:#1a8fd1}
+.kpi-card.teal::before{background:#00B4D8}
+.kpi-card.green::before{background:#00C896}
+.kpi-card.amber::before{background:#f5a623}
+.kpi-label{font-size:11px;color:#6b85a0;text-transform:uppercase;letter-spacing:0.8px;font-weight:500}
+.kpi-value{font-size:30px;font-weight:700;color:#0D2137;margin:6px 0 2px;line-height:1}
+.kpi-delta{font-size:12px;color:#00875a;font-weight:500}
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.card{background:#fff;border:1px solid #e2eaf2;border-radius:12px;padding:20px}
+.card-title{font-size:13px;font-weight:600;color:#0D2137;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.card-title-small{font-size:11px;color:#6b85a0;font-weight:400}
+.chart-area{height:200px;display:flex;align-items:flex-end;gap:8px;padding-bottom:4px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar{width:100%;border-radius:4px 4px 0 0}
+.bar-label{font-size:10px;color:#8fa5bc}
+.bar-val{font-size:10px;color:#0D2137;font-weight:500}
+.call-list{display:flex;flex-direction:column;gap:8px}
+.call-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f7fafc;border-radius:8px;border:1px solid #e8f0f8}
+.call-status{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.call-status.ok{background:#00C896}
+.call-status.miss{background:#f5a623}
+.call-status.cb{background:#1a8fd1}
+.call-info{flex:1;min-width:0}
+.call-name{font-size:13px;font-weight:500;color:#0D2137}
+.call-meta{font-size:11px;color:#8fa5bc;margin-top:1px}
+.call-dur{font-size:11px;background:#e8f4fb;color:#1a8fd1;padding:2px 7px;border-radius:10px;margin-left:6px}
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut-legend{flex:1}
+.legend-item{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-label{font-size:12px;color:#4a6280}
+.legend-pct{font-size:13px;font-weight:600;color:#0D2137;margin-left:auto}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px}
+.reminder-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f0f4f8}
+.reminder-item:last-child{border-bottom:none}
+.rem-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700}
+.rem-icon.sms{background:#e6f4fb;color:#1a8fd1}
+.rem-icon.call{background:#e6f9f3;color:#00875a}
+.rem-text{flex:1}
+.rem-name{font-size:13px;font-weight:500;color:#0D2137}
+.rem-detail{font-size:11px;color:#8fa5bc;margin-top:2px}
+.rem-badge{font-size:10px;padding:2px 7px;border-radius:10px;margin-top:4px;display:inline-block}
+.rem-badge.sent{background:#e6f9f3;color:#00875a}
+.rem-badge.sched{background:#e6f4fb;color:#1a8fd1}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:600;color:#8fa5bc;text-transform:uppercase;letter-spacing:0.6px;padding:0 12px 10px;border-bottom:1px solid #e2eaf2}
+td{padding:12px;border-bottom:1px solid #f4f7fa;color:#2c4260;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f9fbfd}
+.td-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 9px;border-radius:10px}
+.td-status.completata{background:#e6f9f3;color:#00875a}
+.td-status.persa{background:#fff4e6;color:#c07d00}
+.td-status.trasferita{background:#e6f4fb;color:#1a8fd1}
+.td-status.confermato{background:#e6f9f3;color:#00875a}
+.td-status.attesa{background:#fff4e6;color:#c07d00}
+.td-audio{background:#f0f4f8;border:none;cursor:pointer;padding:5px 10px;border-radius:6px;font-size:11px;color:#1a8fd1;font-weight:500}
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.filter-btn{padding:5px 14px;border:1px solid #d0dcea;background:#fff;border-radius:20px;font-size:12px;color:#4a6280;cursor:pointer;transition:all 0.15s}
+.filter-btn.active,.filter-btn:hover{background:#0D2137;color:#fff;border-color:#0D2137}
+.settings-label{font-size:12px;font-weight:600;color:#0D2137;text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #f0f4f8}
+.setting-row:last-child{border-bottom:none}
+.setting-info p{font-size:14px;color:#0D2137;font-weight:500}
+.setting-info span{font-size:12px;color:#8fa5bc}
+.toggle{width:40px;height:22px;background:#d0dcea;border-radius:11px;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0}
+.toggle.on{background:#00B4D8}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left 0.2s}
+.toggle.on::after{left:20px}
+.input-field{border:1px solid #d0dcea;border-radius:8px;padding:8px 12px;font-size:13px;color:#0D2137;width:80px;outline:none}
+.input-field:focus{border-color:#00B4D8}
+.save-btn{background:#0D2137;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:500;cursor:pointer;margin-top:16px}
+.save-btn:hover{background:#1a8fd1}
+.mini-stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f4f8}
+.mini-stat:last-child{border-bottom:none}
+.mini-stat-label{font-size:13px;color:#4a6280}
+.mini-stat-val{font-size:14px;font-weight:600;color:#0D2137}
+.progress-bar-bg{height:6px;background:#e8f0f8;border-radius:3px;margin-top:5px;width:120px}
+.progress-bar{height:6px;border-radius:3px;background:#00B4D8}
+@media(max-width:768px){
+  .sidebar{width:60px}
+  .logo-name,.logo-sub,.nav-section,.nav-item span,.nav-bottom .status-label,.nav-bottom div:last-child{display:none}
+  .nav-item{justify-content:center;padding:12px}
+  .main{margin-left:60px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .row2,.row3{grid-template-columns:1fr}
+  .topbar-right .client-pill{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;background:#00B4D8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#0D2137;flex-shrink:0">G</div>
+      <div>
+        <div class="logo-name">GED Management</div>
+        <div class="logo-sub">AI Caller</div>
+      </div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Pannello</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showPage('chiamate',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.01 1.18 2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92z"/></svg>
+      <span>Storico Chiamate</span>
+    </div>
+    <div class="nav-item" onclick="showPage('reminder',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span>Reminder</span>
+    </div>
+    <div class="nav-section">Gestione</div>
+    <div class="nav-item" onclick="showPage('agenda',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Agenda</span>
+    </div>
+    <div class="nav-item" onclick="showPage('impostazioni',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41"/></svg>
+      <span>Impostazioni</span>
+    </div>
+  </nav>
+  <div class="nav-bottom">
+    <div style="display:flex;align-items:center">
+      <span class="status-dot"></span>
+      <span class="status-label">AI Caller Attivo</span>
+    </div>
+    <div style="margin-top:6px;font-size:11px;color:rgba(255,255,255,0.3)">Studio Dentistico Rossi</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Benvenuto, Dott. Rossi</div>
+    <div class="topbar-right">
+      <span class="badge-live">● Live</span>
+      <span style="font-size:12px;color:#6b85a0" id="today-date"></span>
+      <span class="client-pill">Studio Dentistico Rossi</span>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="content page active" id="page-dashboard">
+    <div class="section-header">
+      <h2>Panoramica</h2>
+      <p>Riepilogo attività AI Caller — ultimi 30 giorni</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Chiamate Totali</div>
+        <div class="kpi-value">847</div>
+        <div class="kpi-delta">↑ +12% rispetto al mese scorso</div>
+      </div>
+      <div class="kpi-card teal">
+        <div class="kpi-label">Appuntamenti Prenotati</div>
+        <div class="kpi-value">312</div>
+        <div class="kpi-delta">↑ +24% rispetto al mese scorso</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Tasso Risposta</div>
+        <div class="kpi-value">98.4%</div>
+        <div class="kpi-delta">↑ +5.1% rispetto al mese scorso</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Reminder Inviati</div>
+        <div class="kpi-value">624</div>
+        <div class="kpi-delta">No-show ridotti del 38%</div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-title">Chiamate per giorno <span class="card-title-small">ultimi 7 giorni</span></div>
+        <div class="chart-area" id="bar-chart"></div>
+        <div style="display:flex;gap:16px;margin-top:12px">
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#6b85a0"><div style="width:10px;height:10px;border-radius:2px;background:#1a8fd1"></div>Gestite</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#6b85a0"><div style="width:10px;height:10px;border-radius:2px;background:#f5a623"></div>Trasferite</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Motivo Chiamata</div>
+        <div class="donut-wrap">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#e8f0f8" stroke-width="16"/>
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#1a8fd1" stroke-width="16" stroke-dasharray="131 89" stroke-dashoffset="0" transform="rotate(-90 45 45)"/>
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#00B4D8" stroke-width="16" stroke-dasharray="53 167" stroke-dashoffset="-131" transform="rotate(-90 45 45)"/>
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#00C896" stroke-width="16" stroke-dasharray="27 193" stroke-dashoffset="-184" transform="rotate(-90 45 45)"/>
+            <circle cx="45" cy="45" r="35" fill="none" stroke="#f5a623" stroke-width="16" stroke-dasharray="9 211" stroke-dashoffset="-211" transform="rotate(-90 45 45)"/>
+            <text x="45" y="49" text-anchor="middle" font-size="13" font-weight="700" fill="#0D2137">847</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1a8fd1"></div><div class="legend-label">Prenotazioni</div><div class="legend-pct">59%</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#00B4D8"></div><div class="legend-label">Informazioni</div><div class="legend-pct">24%</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#00C896"></div><div class="legend-label">Disdette</div><div class="legend-pct">12%</div></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div><div class="legend-label">Altro</div><div class="legend-pct">5%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="card">
+        <div class="card-title">Ultime Chiamate</div>
+        <div class="call-list" id="recent-calls"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Statistiche Rapide</div>
+        <div class="mini-stat"><span class="mini-stat-label">Durata media chiamata</span><span class="mini-stat-val">2m 18s</span></div>
+        <div class="mini-stat">
+          <div><div class="mini-stat-label">Soddisfazione pazienti</div><div class="progress-bar-bg"><div class="progress-bar" style="width:92%"></div></div></div>
+          <span class="mini-stat-val">92%</span>
+        </div>
+        <div class="mini-stat"><span class="mini-stat-label">Chiamate fuori orario</span><span class="mini-stat-val">187</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Picco orario</span><span class="mini-stat-val">09:00 – 11:00</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Uptime sistema</span><span class="mini-stat-val" style="color:#00875a">99.9%</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Chiamate simultanee max</span><span class="mini-stat-val">17</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHIAMATE -->
+  <div class="content page" id="page-chiamate">
+    <div class="section-header">
+      <h2>Storico Chiamate</h2>
+      <p>Registro completo di tutte le chiamate gestite dall'AI Caller</p>
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="filterCalls('all',this)">Tutte</button>
+      <button class="filter-btn" onclick="filterCalls('completata',this)">Completate</button>
+      <button class="filter-btn" onclick="filterCalls('persa',this)">Perse</button>
+      <button class="filter-btn" onclick="filterCalls('trasferita',this)">Trasferite</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="padding-left:12px">Paziente</th>
+            <th>Data / Ora</th><th>Durata</th><th>Motivo</th><th>Esito</th><th>Audio</th>
+          </tr></thead>
+          <tbody id="calls-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMINDER -->
+  <div class="content page" id="page-reminder">
+    <div class="section-header">
+      <h2>Reminder Automatici</h2>
+      <p>Promemoria inviati e programmati ai pazienti</p>
+    </div>
+    <div class="row3">
+      <div class="card"><div class="card-title">Oggi</div><div id="reminder-today"></div></div>
+      <div class="card"><div class="card-title">Domani</div><div id="reminder-tomorrow"></div></div>
+      <div class="card">
+        <div class="card-title">Statistiche Reminder</div>
+        <div class="mini-stat"><span class="mini-stat-label">Inviati questo mese</span><span class="mini-stat-val">624</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Consegnati</span><span class="mini-stat-val" style="color:#00875a">99.1%</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Riduzione no-show</span><span class="mini-stat-val" style="color:#00875a">–38%</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Tipo: SMS</span><span class="mini-stat-val">418</span></div>
+        <div class="mini-stat"><span class="mini-stat-label">Tipo: Chiamata</span><span class="mini-stat-val">206</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENDA -->
+  <div class="content page" id="page-agenda">
+    <div class="section-header">
+      <h2>Agenda</h2>
+      <p>Appuntamenti prenotati dall'AI Caller</p>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="padding-left:12px">Paziente</th><th>Data</th><th>Ora</th><th>Tipo visita</th><th>Medico</th><th>Stato</th>
+          </tr></thead>
+          <tbody id="agenda-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPOSTAZIONI -->
+  <div class="content page" id="page-impostazioni">
+    <div class="section-header">
+      <h2>Impostazioni</h2>
+      <p>Configura il comportamento dell'AI Caller per il tuo studio</p>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="settings-label">Orari Operativi</div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Rispondi fuori orario</p><span>L'AI risponde anche quando lo studio è chiuso</span></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Orario apertura</p><span>Dal lunedì al venerdì</span></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="input-field" type="text" value="08:30">
+          <span style="font-size:13px;color:#6b85a0">–</span>
+          <input class="input-field" type="text" value="19:00">
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="settings-label">Reminder</div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Reminder 24h prima</p><span>Invia SMS al paziente il giorno prima dell'appuntamento</span></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Reminder 2h prima</p><span>Invia una chiamata 2 ore prima dell'appuntamento</span></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Conferma prenotazione</p><span>SMS di conferma immediata dopo ogni prenotazione</span></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="settings-label">Funzionalità Opzionali</div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Modulo preventivi</p><span>L'AI può fornire stime di costo durante la chiamata</span></div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info"><p>Trasferimento chiamata urgente</p><span>Trasferisce al medico in caso di emergenza</span></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+    <button class="save-btn" onclick="alert('Impostazioni salvate con successo!')">Salva impostazioni</button>
+  </div>
+</div>
+
+<script>
+// Data
+const today = new Date();
+document.getElementById('today-date').textContent = today.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// Bar chart
+const days=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+const vals=[112,98,134,89,127,43,21];
+const trans=[8,5,11,4,9,2,1];
+const maxV=Math.max(...vals);
+const bc=document.getElementById('bar-chart');
+days.forEach(function(d,i){
+  var w=document.createElement('div');
+  w.className='bar-wrap';
+  var vh=Math.round((vals[i]/maxV)*160);
+  var th=Math.round((trans[i]/maxV)*160);
+  w.innerHTML='<div class="bar-val">'+vals[i]+'</div><div class="bar" style="height:'+vh+'px;background:#1a8fd1"></div><div class="bar" style="height:'+th+'px;background:#f5a623"></div><div class="bar-label">'+d+'</div>';
+  bc.appendChild(w);
+});
+
+// Recent calls
+var callData=[
+  {name:'Mario Bianchi',time:'14:32',dur:'2m 05s',reason:'Prenotazione',status:'completata'},
+  {name:'Anna Verdi',time:'14:18',dur:'1m 47s',reason:'Informazioni',status:'completata'},
+  {name:'Luca Ferrari',time:'13:55',dur:'0m 34s',reason:'Trasferimento',status:'trasferita'},
+  {name:'Silvia Russo',time:'13:20',dur:'3m 12s',reason:'Prenotazione',status:'completata'},
+  {name:'Numero sconosciuto',time:'12:44',dur:'—',reason:'—',status:'persa'},
+];
+var rc=document.getElementById('recent-calls');
+callData.forEach(function(c){
+  var cls=c.status==='completata'?'ok':c.status==='trasferita'?'cb':'miss';
+  rc.innerHTML+='<div class="call-item"><div class="call-status '+cls+'"></div><div class="call-info"><div class="call-name">'+c.name+'</div><div class="call-meta">'+c.reason+' · '+c.time+'</div></div><span class="call-dur">'+c.dur+'</span></div>';
+});
+
+// Full calls table
+var fullCalls=[
+  {name:'Mario Bianchi',date:'15/03/2026',time:'14:32',dur:'2m 05s',reason:'Prenotazione',status:'completata'},
+  {name:'Anna Verdi',date:'15/03/2026',time:'14:18',dur:'1m 47s',reason:'Informazioni',status:'completata'},
+  {name:'Luca Ferrari',date:'15/03/2026',time:'13:55',dur:'0m 34s',reason:'Trasferimento urgente',status:'trasferita'},
+  {name:'Silvia Russo',date:'15/03/2026',time:'13:20',dur:'3m 12s',reason:'Prenotazione',status:'completata'},
+  {name:'Numero sconosciuto',date:'15/03/2026',time:'12:44',dur:'—',reason:'—',status:'persa'},
+  {name:'Giorgio Colombo',date:'15/03/2026',time:'12:10',dur:'2m 58s',reason:'Preventivo',status:'completata'},
+  {name:'Francesca Moro',date:'15/03/2026',time:'11:30',dur:'1m 22s',reason:'Prenotazione',status:'completata'},
+  {name:'Roberto Esposito',date:'14/03/2026',time:'17:45',dur:'4m 01s',reason:'Informazioni',status:'completata'},
+  {name:'Carla Ricci',date:'14/03/2026',time:'16:20',dur:'1m 55s',reason:'Disdetta',status:'completata'},
+  {name:'Marco Gallo',date:'14/03/2026',time:'09:10',dur:'2m 33s',reason:'Prenotazione',status:'completata'},
+];
+function buildCallsTable(filter){
+  var tb=document.getElementById('calls-tbody');
+  tb.innerHTML='';
+  var filtered=filter==='all'?fullCalls:fullCalls.filter(function(r){return r.status===filter});
+  var labels={completata:'Completata',persa:'Persa',trasferita:'Trasferita'};
+  filtered.forEach(function(r){
+    var audio=r.status!=='persa'?'<button class="td-audio" onclick="alert(\'Riproduzione: '+r.name+' · '+r.time+'\')">▶ Ascolta</button>':'—';
+    tb.innerHTML+='<tr><td style="font-weight:500;padding-left:12px">'+r.name+'</td><td>'+r.date+' '+r.time+'</td><td>'+r.dur+'</td><td>'+r.reason+'</td><td><span class="td-status '+r.status+'">'+labels[r.status]+'</span></td><td>'+audio+'</td></tr>';
+  });
+}
+buildCallsTable('all');
+function filterCalls(f,btn){
+  document.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active')});
+  btn.classList.add('active');
+  buildCallsTable(f);
+}
+
+// Reminders
+var remToday=[
+  {name:'Giovanni Martini',detail:'Visita controllo · ore 10:00',type:'sms',status:'sent'},
+  {name:'Elena Fontana',detail:'Igiene dentale · ore 11:30',type:'call',status:'sent'},
+  {name:'Davide Romano',detail:'Estrazione · ore 14:00 (2h prima)',type:'sms',status:'sent'},
+  {name:'Paola De Luca',detail:'Ortodonzia · ore 16:30',type:'call',status:'sched'},
+];
+var remTom=[
+  {name:'Sara Barbieri',detail:'Prima visita · ore 09:00',type:'sms',status:'sched'},
+  {name:'Matteo Conti',detail:'Devitalizzazione · ore 10:30',type:'call',status:'sched'},
+  {name:'Laura Serra',detail:'Visita controllo · ore 15:00',type:'sms',status:'sched'},
+];
+function buildReminders(data,elId){
+  var el=document.getElementById(elId);
+  data.forEach(function(r){
+    var badge=r.status==='sent'?'<span class="rem-badge sent">Inviato</span>':'<span class="rem-badge sched">Programmato</span>';
+    el.innerHTML+='<div class="reminder-item"><div class="rem-icon '+r.type+'">'+(r.type==='sms'?'SMS':'TEL')+'</div><div class="rem-text"><div class="rem-name">'+r.name+'</div><div class="rem-detail">'+r.detail+'</div>'+badge+'</div></div>';
+  });
+}
+buildReminders(remToday,'reminder-today');
+buildReminders(remTom,'reminder-tomorrow');
+
+// Agenda
+var agendaData=[
+  {name:'Giovanni Martini',date:'16/03/2026',time:'10:00',type:'Visita controllo',doctor:'Dott. Rossi',status:'confermato'},
+  {name:'Elena Fontana',date:'16/03/2026',time:'11:30',type:'Igiene dentale',doctor:'Dott.ssa Bianchi',status:'confermato'},
+  {name:'Davide Romano',date:'16/03/2026',time:'14:00',type:'Estrazione',doctor:'Dott. Rossi',status:'confermato'},
+  {name:'Sara Barbieri',date:'17/03/2026',time:'09:00',type:'Prima visita',doctor:'Dott. Rossi',status:'confermato'},
+  {name:'Matteo Conti',date:'17/03/2026',time:'10:30',type:'Devitalizzazione',doctor:'Dott.ssa Bianchi',status:'confermato'},
+  {name:'Laura Serra',date:'17/03/2026',time:'15:00',type:'Visita controllo',doctor:'Dott. Rossi',status:'confermato'},
+  {name:'Marco Gallo',date:'18/03/2026',time:'09:30',type:'Ortodonzia',doctor:'Dott.ssa Bianchi',status:'attesa'},
+];
+var at=document.getElementById('agenda-tbody');
+agendaData.forEach(function(r){
+  var sc=r.status==='confermato'?'confermato':'attesa';
+  var sl=r.status==='confermato'?'Confermato':'In attesa';
+  at.innerHTML+='<tr><td style="font-weight:500;padding-left:12px">'+r.name+'</td><td>'+r.date+'</td><td>'+r.time+'</td><td>'+r.type+'</td><td>'+r.doctor+'</td><td><span class="td-status '+sc+'">'+sl+'</span></td></tr>';
+});
+
+// Navigation
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active')});
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  var titles={dashboard:'Benvenuto, Dott. Rossi',chiamate:'Storico Chiamate',reminder:'Reminder Automatici',agenda:'Agenda',impostazioni:'Impostazioni'};
+  document.getElementById('topbar-title').textContent=titles[id];
+}
+</script>
+</body>
+</html>
